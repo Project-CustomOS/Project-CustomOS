@@ -1,0 +1,79 @@
+CustomOS 0.2.1 - "the kernel is split into modules"
+====================================================
+Version 0.2.1, build date 11/26/2026. No new commands and no change in how anything looks
+or behaves, except two things: a new command called "modules", and the files on the disk
+now live in a System folder.
+
+HOW TO APPLY
+  1. Copy everything in this zip over your project (the "files" folder and Compile.cmd).
+  2. DELETE files\commands.c from your project. It no longer exists; its code was split into
+     lib.h and the four mod_*.c files. (Compile.cmd tells you if it is still there.)
+  3. Run Compile.cmd, then Run QEMU.cmd as usual. Run QEMU.cmd is unchanged.
+  Compile.cmd also deletes the old UefiDisk\kernel.bin, because the new kernel is in
+  UefiDisk\System\Kernel and the bootloader prefers that one.
+
+NEW DISK LAYOUT (Compile.cmd creates all of it)
+  UefiDisk\EFI\BOOT\bootx64.efi        the bootloader (the firmware requires this path)
+  UefiDisk\NvVars                      the firmware's own file, stays in the root
+  UefiDisk\System\Kernel\kernel.bin    the core
+  UefiDisk\System\Kernel\files.mod     module: 23 file and folder commands
+  UefiDisk\System\Kernel\shell.mod     module: color echo date time pause sleep prompt history
+  UefiDisk\System\Kernel\system.mod    module: 14 hardware and firmware commands
+  UefiDisk\System\Kernel\tools.mod     module: calc calendar random banner beep upper lower ...
+  UefiDisk\System\System Programs\     empty for now (the native programs will live here)
+  UefiDisk\System\Fonts\               empty for now
+  UefiDisk\System\Settings\            empty for now (system-wide settings)
+  UefiDisk\Programs\                   empty for now (programs you install)
+  Folders with spaces need quotes at the prompt:  cd "\System\System Programs"
+  \System is now a protected path, like \EFI: changing it asks for confirmation.
+
+HOW IT WORKS
+  The bootloader loads \System\Kernel\kernel.bin (the core) at 0x100000 as before. It still
+  falls back to a kernel.bin in the root if the System folder is missing.
+  The core then loads each module itself and adds its commands to its command list:
+       files.mod  0x200000     shell.mod  0x280000     system.mod  0x300000     tools.mod  0x380000
+  Every module has a 512 KB window and is a flat binary linked for its own address (no
+  relocation). Before using one, the core reads its 64-byte header and checks: signature,
+  interface version, structure sizes, address, size limits, that the module's CustomOS version is
+  the same as the core's, and that every pointer in its command table lies inside the module.
+  A module that fails any check is not used, and the system still starts.
+
+  If a module is missing or damaged you get a yellow line at start-up naming it and the reason,
+  and only its commands are missing. The core keeps help, version, about, clear, reboot,
+  shutdown and modules, so there is always a prompt to repair things from.
+
+THE NEW COMMAND
+  modules     lists each module: file, address, size, number of commands, and whether it loaded
+              (with the exact reason if it did not).
+
+SOURCE FILES
+  files\kernel.c    the core: start-up, module loader and command list, command-line interpreter
+                    (prompt, history, main loop) and the core commands.
+  files\lib.h       helpers shared by the core and the modules (string, path, file system,
+                    pager, date and column helpers). Header-only; each program only keeps
+                    the helpers it uses.
+  files\mod_files.c mod_shell.c mod_system.c mod_tools.c
+                    one file per module; each ends with its command table and its header.
+  files\module.ld   linker script for modules (module address is given by Compile.cmd).
+  files\shell.h     the contract: SHELL, CMD, the MODULE_HEADER, and the SERVICES table through
+                    which modules reach port I/O, PCI and the history (modules never call the core
+                    directly). Bump MODULE_ABI when any of these structures change.
+  files\bootloader.c now looks in \System\Kernel first.
+  Adding a command: write cmd_xxx() in a module and add one line to that module's table.
+  Adding a module: new mod_xxx.c, one line in the module list in kernel.c, one address in
+  shell.h, one call in Compile.cmd.
+
+CHECKED
+  All 6,980 automatic checks pass: every earlier command check, plus the loader. They run the
+  real core against the real module binaries loaded at their fixed addresses, including 28
+  damaged-module cases (missing, truncated, wrong signature, wrong version, wrong address,
+  pointers outside the image, duplicate names, memory refused by the firmware, ...). The Windows
+  (PE) link of the core and all four modules was checked too: addresses, image ends, and every
+  pointer in each command table. I cannot run QEMU or MinGW here, so the first real boot is yours.
+
+Linker padding: some linkers pad the end of a module file up to a multiple of 512 bytes. The loader
+accepts a file that runs up to 4 KB past the end the module declares and treats the extra bytes as part
+of the image (anything larger is still reported as damaged).
+
+If a module says "its memory is not available on this computer": the firmware has something at
+that address. Tell me which module and I will move the windows.
