@@ -1,0 +1,12 @@
+CustomOS (Version 0.1.5) Command Line
+
+This version enhances the bootloader and kernel integration so that the bootloader is in bootx64.efi and the actual OS is in a seperate kernel.bin file.
+CustomOS 0.1.5 comes with a new and improved Bootloader 0.6 that implements the new features.
+Other than that, no changes were made.
+
+You will need QEMU installed on your Windows PC. 
+The included script works as of 11/2/2026.
+
+Available Commands: list, type [filename], color [theme], echo [text], clear, reboot, shutdown, about, systeminfo, help
+
+All of the commands are same as 0.1.4
