@@ -1,0 +1,9 @@
+CustomOS (Version 0.1.1) Command Line
+
+You will need QEMU installed on your Windows PC. 
+The included script works as of 10/21/2026.
+
+This is the first officially released version, the first command line version as well.
+It has a very limited amount of commands, does not have a blinking cursor, or a cursor at all.
+
+Available Commands: list, type [filename], clear, reboot, help
