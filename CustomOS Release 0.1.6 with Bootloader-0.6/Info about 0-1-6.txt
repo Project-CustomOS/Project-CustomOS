@@ -1,0 +1,63 @@
+CustomOS 0.1.6 with Bootloader-0.6 - Release Notes
+================================================================
+
+You will need QEMU installed on your Windows PC. 
+The included script works as of 11/2/2026.
+
+Many more new commands have been added! This release adds file management to the command line: copy, move, del, mkdir and rename work on files and folders, with relative or absolute paths and quoted names, and help [command] now gives per-command usage. Protected system items (\EFI, \kernel.bin, \NvVars) ask for Y/N confirmation before any change, and deleting a non-empty folder asks first too. Under the hood, commands now live in a single command table with a shared argument parser and file-system layer, so new commands are quick to add. The kernel is also linked at the address it’s loaded at, and the shell no longer keeps the CPU busy while idle. The bootloader checks the kernel’s size before loading it, cd now verifies that a folder exists, type works from the current folder, and systeminfo reports memory correctly. The look and feel is unchanged.
+
+BUILD (Compile.cmd, link.ld, kernel_entry.s)
+  - ld no longer hides its output (2>nul removed). Your old link printed
+    "section below image base" for every section: the PE linker was placing the
+    kernel at 0x100000000, not at 0 or 0x100000. It only worked because the code
+    is position independent by luck.
+  - --image-base is now 0 and link.ld uses . = 0x100000, so the kernel really is
+    linked where the bootloader loads it. Compile.cmd checks this with nm and stops
+    with a clear error if _start is not at 0x100000.
+  - link.ld now collects MinGW's .rdata (all L"..." strings), discards unwind and
+    note sections, and refuses to link if the kernel + .bss exceeds the 1 MB window.
+  - Added -fno-tree-loop-distribute-patterns so a future -O flag cannot turn
+    memset's loop into a call to itself.
+  - Entry stub: reserves the 32 bytes of shadow space the Microsoft x64 ABI requires
+    before calling kernel_main (and keeps the boot parameters in registers).
+  - Cleanup step also removes kernel.pe / kernel.map; Compile.cmd prints kernel.bin size.
+
+BOOTLOADER (bootloader.c)
+  - Disables the firmware's 5-minute watchdog (also done in the kernel).
+  - Reads kernel.bin's real size, refuses a kernel that does not fit instead of
+    silently truncating it, and prints the byte count that was actually read.
+    Window is now 256 pages (1 MB, was 256 KB) so the GUI has headroom.
+  - Kernel memory is allocated as EfiLoaderCode (it is code), not EfiLoaderData.
+  - Countdown text is built from the number: any timeout 1..99 is shown correctly
+    (it used to say "1 second" for every value above 10). Output for 1..10 is identical.
+  - Menu screens sleep until a key arrives instead of spinning the CPU.
+  - Duplicate EFI_LOADED_IMAGE_PROTOCOL definition removed (lives in efi.h now).
+
+KERNEL (kernel.c)
+  - cd: checks the folder exists and really is a folder (it used to "succeed" for files
+    and silently do nothing for missing folders), understands ., .., a/b/c and ../x,
+    and shows the folder's real capitalisation. Failures now print a red [X] message.
+  - type: now resolves the file name against the current folder (it always used the root
+    before), refuses folders, shows bytes above 127 correctly (no sign extension),
+    and says so when a file is longer than the 4095 bytes it can show.
+    "type" on its own prints a usage line.
+  - reboot: uses the firmware reset (like the bootloader) instead of poking port 0x64,
+    which many UEFI machines do not have.
+  - Main loop and cursor blink sleep on a 500 ms timer + key event instead of busy-polling,
+    so the QEMU host core no longer sits at 100%. Falls back to short sleeps if the
+    timer cannot be created.
+  - list: reads the name through the EFI_FILE_INFO struct instead of a hard-coded +80 offset.
+  - Command history code de-duplicated (same behaviour).
+  - systeminfo "Memory" now counts all RAM types in the firmware map, so it reads closer to
+    the installed amount (it only counted free + loader/boot memory before). The number
+    shown will be slightly higher than before.
+
+HEADERS
+  - efi.h: EFI_OUT_OF_RESOURCES had the wrong code (5 is BUFFER_TOO_SMALL; 9 is
+    OUT_OF_RESOURCES). Added typed SetWatchdogTimer / CreateEvent / SetTimer / WaitForEvent /
+    CloseEvent, typed file GetInfo/GetPosition/SetPosition, EFI_FILE_DIRECTORY, a correct
+    EFI_LOADED_IMAGE_PROTOCOL, and EFIAPI = ms_abi on non-MinGW compilers (empty on MinGW,
+    exactly as before).
+  - cpu_info.h: the brand string was only terminated at index 47, so shorter names could
+    print leftover stack garbage; now always terminated and leading spaces are trimmed.
+  - memory.h: checks the first GetMemoryMap call, uses more slack for the map buffer.
