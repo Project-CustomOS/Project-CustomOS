@@ -1,0 +1,46 @@
+CustomOS 0.2.2 - "top bar, clock, settings"
+===========================================
+Version 0.2.2, build date 11/29/2026.
+
+This version introduces a new layout, introducing a top status bar that will show in the future things
+like apps, menus, etc. Currently it shows the shell version and date/time in the bar.
+
+HOW TO APPLY
+  Delete the old files in your project's folder and replace it with the files in this. 
+  Run Compile.cmd, then Run QEMU.cmd.
+  Compile.cmd is the same as in 0.2.1 (it still finds the 64-bit compiler by itself).
+
+WHAT IS NEW
+  1. The top bar. The first two screen rows are now reserved: row 1 shows "CustomOS 0.2.2" on the
+     left and the date and time on the right (11/29/2026 4:38:05 PM), row 2 is a separator line.
+     The shell scrolls only below it, so the bar never scrolls away. The clock updates every
+     second, also while "-- More --", pause, sleep and yes/no questions are waiting.
+       - Text now wraps one column early (79 characters) and the text area is 23 rows tall
+         (on the default 80x25 mode). The "-- More --" pager shows 21 lines per page.
+       - A screen under 8 rows tall gets no bar. "textmode" and "clear" redraw it.
+  2. Time zone. The firmware clock is usually UTC, so the bar would be hours off. New command:
+         timezone            shows the current zone
+         timezone -5         sets it (also +5:30, -05:00, utc; from -12 to +14)
+     The bar, date, time, calendar and uptime all use it, and "date"/"time" set the clock correctly
+     for the zone. There is no automatic daylight saving: change it yourself when the clocks change
+     (New York: -5 in winter, -4 in summer). Run "timezone -5" once now.
+  3. Settings file. Colour, prompt and time zone are saved in \System\Settings\shell.cfg whenever
+     you change them, and loaded at start-up. It is a plain text file (color=0A, prompt=CustomOS:,
+     timezone=-300). Lines it does not understand are ignored, so editing it by hand is safe.
+     A disk that cannot be written to does not break the commands.
+  4. Program lookup. A word that is not a command is now looked up as a program (.cpx):
+         the current folder, then \Programs\<name>\<name>.cpx, then
+         \System\System Programs\<name>\<name>.cpx
+     Programs cannot run yet: the shell says where it found one and that the program loader comes
+     with 0.3.0. Built-in commands win over a program of the same name for now.
+
+HOW IT WORKS (for later)
+  - kernel.c has a new screen layer: the SystemTable given to the shell and the modules points at
+    a copy of the console protocol that sits in front of the firmware console. It tracks the cursor,
+    wraps at 79, lets the firmware scroll and repaints the bar afterwards. Because it speaks the same
+    protocol, the modules needed no changes for it.
+  - shell.h: SERVICES gained text_size, wait_key, tick and settings_save; SHELL gained tzMinutes.
+    MODULE_ABI is now 2, so modules built for 0.2.1 are refused by this core (rebuild all, which
+    Compile.cmd does).
+  - lib.h: get_clock now returns time in the user's zone; get_clock_utc, set_clock and time_shift
+    are new. The pager asks the core for the size of the text area.
