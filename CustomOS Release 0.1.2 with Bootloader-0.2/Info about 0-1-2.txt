@@ -1,0 +1,9 @@
+CustomOS (Version 0.1.2) Command Line
+
+You will need QEMU installed on your Windows PC. 
+The included script works as of 10/21/2026.
+
+This is the second revision of CustomOS. This version features a underscore as the cursor,
+and comes with a wider selection of commands this time.
+
+Available Commands: list, type [filename], color [theme], clear, reboot, help
