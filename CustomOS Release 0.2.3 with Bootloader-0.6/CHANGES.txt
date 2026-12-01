@@ -1,0 +1,7 @@
+CustomOS Version 0.2.3 (build date 11/30/2026)
+Release Notes
+-------------------------------------
+Changed:
+  - The top bar now reads "CustomOS (Version x.y.z) Command Line", and the same line is no longer
+    printed under the bar at start-up. The first prompt appears directly below the separator line.
+    The version number comes from the single OS_VERSION definition in files\shell.h.
