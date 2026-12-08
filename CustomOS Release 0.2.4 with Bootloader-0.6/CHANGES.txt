@@ -1,0 +1,26 @@
+CustomOS release notes
+======================
+
+Version 0.2.4 (build date 12/1/2026)
+------------------------------------
+New
+  - Line editor. The command line can now be edited anywhere: Left/Right move the cursor, Home/End
+    (or Ctrl+A/Ctrl+E) jump to the start/end, Delete and Backspace remove characters, and typing
+    inserts at the cursor (Insert switches to overwrite mode). Lines that wrap onto several rows
+    can be edited across the row ends. Ctrl+C cancels the line, Ctrl+L clears the screen and keeps
+    the line being typed.
+  - Tab completion. Tab completes command names at the start of a line and file and folder names
+    after it, relative to the current folder or from a path (docs\su, \Pro, ..\x). Names with
+    spaces are put in quotes. When several names match, the shared start is completed; pressing Tab
+    again lists the matches.
+  - History. Up/Down now keep the line that was being typed: Down past the newest entry brings it back.
+  - hibernate command. Saves the session and turns the computer off. At the next start CustomOS
+    offers "Resume the last session (saved <date and time>)? (Y/N, Enter = Yes)". A session holds the
+    current folder, the command history and the text on the screen with its colours (the last 200
+    lines). It is stored in \System\Settings\session.dat with a signature, a format number and a
+    checksum. The file is verified right after it is written (if it cannot be written, nothing is
+    powered off), it is removed as soon as the question has been answered, and a file that is
+    damaged is never used: the system starts normally and says so in one line.
+Changed
+  - The screen layer keeps a log of the text on the screen (200 lines, with colours).
+  - Core commands: 8 (hibernate added); 63 commands in total.
